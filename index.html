@@ -163,7 +163,7 @@ a{color:var(--acc)}
     <b>Zu zweit, jeder mit seinem Handy</b>
     <label>Dein Name<input id="nick" maxlength="16" placeholder="z. B. Kim"></label>
     <div class="two"><button id="host">Spiel eröffnen</button><button id="joinShow">Beitreten</button></div>
-    <div id="hostBox" style="display:none" class="stack"><span class="mute">Sag deinem Mitspieler diesen Code:</span><div id="code">····</div><span class="mute" id="hostInfo">Warte auf Mitspieler …</span></div>
+    <div id="hostBox" style="display:none" class="stack"><span class="mute">Schick deinem Mitspieler den Link mit dem Knopf unten – oder sag ihm den Code:</span><div id="code">····</div><button class="main" id="invite">Mitspieler einladen</button><span class="mute" id="hostInfo">Warte auf Mitspieler …</span></div>
     <div id="joinBox" style="display:none" class="stack"><input id="codeIn" maxlength="4" placeholder="CODE" autocomplete="off"><button id="join">Verbinden</button><span class="mute" id="joinInfo"></span></div>
   </div>
   <details><summary>Einstellungen</summary><div class="stack">
@@ -195,7 +195,7 @@ const $=i=>document.getElementById(i);
 const now=()=>performance.now()/1000;
 const LN=['links','in der Mitte','rechts'];
 const store={get(k,d){try{const v=localStorage.getItem('fb-'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('fb-'+k,JSON.stringify(v))}catch(e){}}};
-function view(v){document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));scrollTo(0,0);}
+function view(v){document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));scrollTo(0,0);if(v==='menu')setTimeout(()=>showInvite(),60);}
 
 // ================= Ton, Ansage, Vibration =================
 let ac=null,nb=null;
@@ -464,25 +464,63 @@ function wire(c){
   c.on('error',()=>{});
 }
 function needPeer(){if(!window.Peer){$('hostInfo').textContent=$('joinInfo').textContent='Lädt noch – bitte gleich nochmal tippen.';return false}return true}
+const inviteUrl=code=>location.origin+location.pathname+'#'+code;
+let hostCode=null,hostTries=0,joinTimer=null,joinTries=0;
+function makeHostPeer(){
+  if(peer){try{peer.destroy()}catch(e){}}
+  myIdx=0;peer=new Peer('federball-'+hostCode);
+  peer.on('open',()=>{hostTries=0;if(!conn)$('hostInfo').textContent='Bereit. Warte auf Mitspieler … Diese Seite danach wieder öffnen.';});
+  peer.on('connection',c=>{if(conn&&conn.open){c.close();return}wire(c);$('hostInfo').textContent='Verbunden!';});
+  // iPhone legt die Seite beim App-Wechsel schlafen: danach automatisch wieder anmelden
+  peer.on('disconnected',()=>{if(peer&&!peer.destroyed&&!conn)setTimeout(()=>{try{peer.reconnect()}catch(e){}},800);});
+  peer.on('error',e=>{
+    if(e.type==='unavailable-id'&&hostTries<6){hostTries++;$('hostInfo').textContent='Verbinde neu …';setTimeout(makeHostPeer,2000);return}
+    if(['network','server-error','socket-error','socket-closed'].includes(e.type)){$('hostInfo').textContent='Verbindung kurz weg – versuche es erneut …';setTimeout(()=>{if(peer&&!peer.destroyed&&!conn){try{peer.reconnect()}catch(x){makeHostPeer()}}},2000);return}
+    $('hostInfo').textContent='Verbindungsfehler: '+e.type;
+  });
+}
+document.addEventListener('visibilitychange',()=>{
+  if(document.visibilityState!=='visible'||!peer||conn)return;
+  if(myIdx===0&&hostCode){if(peer.destroyed)makeHostPeer();else if(peer.disconnected){try{peer.reconnect()}catch(e){makeHostPeer()}}}
+});
 $('host').onclick=()=>{
   audio();if(!needPeer())return;
   $('hostBox').style.display='';$('joinBox').style.display='none';
-  if(peer){try{peer.destroy()}catch(e){}}
-  const code=Array.from({length:4},()=>CH[Math.floor(Math.random()*CH.length)]).join('');
-  $('code').textContent=code;$('hostInfo').textContent='Warte auf Mitspieler …';
-  myIdx=0;peer=new Peer('federball-'+code);
-  peer.on('connection',c=>{if(conn){c.close();return}wire(c);$('hostInfo').textContent='Verbunden!';});
-  peer.on('error',e=>{$('hostInfo').textContent=e.type==='unavailable-id'?'Code schon vergeben – nochmal „Spiel eröffnen“ tippen.':'Verbindungsfehler: '+e.type;});
+  let c=null;try{c=sessionStorage.getItem('fb-host')}catch(e){}
+  hostCode=c&&/^[A-Z0-9]{4}$/.test(c)?c:Array.from({length:4},()=>CH[Math.floor(Math.random()*CH.length)]).join('');
+  try{sessionStorage.setItem('fb-host',hostCode)}catch(e){}
+  $('code').textContent=hostCode;$('hostInfo').textContent='Melde Spiel an …';
+  makeHostPeer();
+};
+$('invite').onclick=async()=>{
+  if(!hostCode)return;const url=inviteUrl(hostCode),text='Spiel Federball mit mir! Einfach den Link öffnen – Code '+hostCode+'.';
+  try{if(navigator.share){await navigator.share({title:'Federball',text,url});return}}catch(e){if(e&&e.name==='AbortError')return}
+  try{await navigator.clipboard.writeText(text+' '+url);$('hostInfo').textContent='Link kopiert – jetzt in WhatsApp oder SMS einfügen.';}catch(e){$('hostInfo').textContent='Link: '+url;}
 };
 $('joinShow').onclick=()=>{$('joinBox').style.display='';$('hostBox').style.display='none';$('codeIn').focus();};
+function tryJoin(code){
+  if(!peer||peer.destroyed)return;
+  const c=peer.connect('federball-'+code,{reliable:true});wire(c);
+  c.on('open',()=>{clearTimeout(joinTimer);$('joinInfo').textContent='Verbunden – gleich geht’s los.';});
+}
 $('join').onclick=()=>{
   audio();if(!needPeer())return;
   const code=$('codeIn').value.trim().toUpperCase();if(code.length!==4){$('joinInfo').textContent='Der Code hat 4 Zeichen.';return}
   if(peer){try{peer.destroy()}catch(e){}}
+  clearTimeout(joinTimer);joinTries=0;conn=null;
   myIdx=1;$('joinInfo').textContent='Verbinde …';peer=new Peer();
-  peer.on('open',()=>{const c=peer.connect('federball-'+code,{reliable:true});wire(c);c.on('open',()=>$('joinInfo').textContent='Verbunden – gleich geht’s los.');});
-  peer.on('error',e=>{$('joinInfo').textContent=e.type==='peer-unavailable'?'Kein Spiel mit diesem Code gefunden.':'Verbindungsfehler: '+e.type;});
+  peer.on('open',()=>tryJoin(code));
+  peer.on('error',e=>{
+    if(e.type==='peer-unavailable'&&joinTries<20){joinTries++;conn=null;
+      $('joinInfo').textContent='Suche Spiel '+code+' … ('+joinTries+'/20) – beim Eröffner muss die Seite offen sein.';
+      joinTimer=setTimeout(()=>tryJoin(code),3000);return}
+    $('joinInfo').textContent=e.type==='peer-unavailable'?'Kein Spiel mit diesem Code gefunden. Ist die Seite beim Eröffner offen und der Code richtig?':'Verbindungsfehler: '+e.type;
+  });
 };
+// Einladungslink: …/#CODE
+let invited=(location.hash.match(/^#([A-Z0-9]{4})$/i)||[])[1];
+if(invited){invited=invited.toUpperCase();$('codeIn').value=invited;$('permInfo').textContent='Du wurdest zu einem Spiel eingeladen. Erst Sensoren erlauben, dann geht’s los.';}
+function showInvite(){if(!invited)return;$('joinBox').style.display='';$('hostBox').style.display='none';$('joinInfo').textContent='Eingeladen mit Code '+invited+' – Namen eintragen und „Verbinden“ tippen.';$('join').scrollIntoView({block:'center'});}
 
 // ================= Spiel starten / beenden =================
 function startGame(m){
