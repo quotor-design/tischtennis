@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0a1430">
+<title>Tischtennis – das Handy ist die Kelle</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;800&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0a1430;--panel:#132250;--ink:#eef2fb;--mute:#9fb0d6;--acc:#ff7a1a;--ok:#6fdc8c;--bad:#ff5a4e}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip;
+ padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+main{max-width:560px;margin:0 auto;padding:16px;min-height:100%;display:flex;flex-direction:column}
+h1{font:800 36px/1.05 "Barlow Condensed",sans-serif;margin:8px 0 6px}
+h2{font:800 28px/1.1 "Barlow Condensed",sans-serif;margin:0 0 8px}
+p{margin:0 0 12px}
+.mute{color:var(--mute)}
+button,select,input{font:600 17px Barlow,sans-serif;color:var(--ink);background:var(--panel);border:0;border-radius:10px;min-height:48px;padding:0 16px}
+button{cursor:pointer}
+button.main{background:var(--acc);color:#1a0d00;width:100%;font-size:19px;min-height:56px}
+button:disabled{opacity:.45}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.stack{display:grid;gap:10px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+label{display:grid;gap:3px;font-size:14px;color:var(--mute)}
+section{display:none}section.on{display:flex;flex-direction:column;gap:12px;flex:1}
+.card{background:var(--panel);border-radius:14px;padding:14px}
+.paddle{width:120px;height:170px;margin:4px auto 0;display:block}
+#bar{height:14px;border-radius:7px;background:rgba(255,255,255,.12);overflow:hidden;position:relative}
+#bar i{display:block;height:100%;width:0;background:var(--acc);transition:width .08s}
+#bar:after{content:"";position:absolute;top:0;bottom:0;left:74%;right:0;background:rgba(255,90,78,.4)}
+.board{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;background:#050b1c;border-radius:14px;padding:10px 14px;gap:10px}
+.side{display:flex;align-items:center;gap:10px}.side.r{justify-content:flex-end}
+.pts{font:800 54px/1 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums;min-width:1.2em;text-align:center}
+.nm{color:var(--mute);font-weight:600;display:flex;align-items:center;gap:6px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.dot{width:12px;height:12px;border-radius:50%;background:var(--acc);visibility:hidden;flex:none}.dot.on{visibility:visible}
+.sets{font:800 22px/1 "Barlow Condensed",sans-serif;color:var(--acc);background:#16234a;border-radius:6px;padding:6px 10px}
+#stage{flex:1;min-height:300px;border-radius:16px;background:linear-gradient(#1f5fbf,#1a54ab);position:relative;overflow:hidden;display:grid;place-items:center;text-align:center;padding:20px;transition:background .15s}
+#stage.hotL{background:linear-gradient(90deg,#ff7a1a 0 34%,#1f5fbf 34%)}
+#stage.hotM{background:linear-gradient(90deg,#1f5fbf 0 33%,#ff7a1a 33% 67%,#1f5fbf 67%)}
+#stage.hotR{background:linear-gradient(90deg,#1f5fbf 0 66%,#ff7a1a 66%)}
+#stage.good{background:#2f8f52}#stage.badf{background:#a8322b}
+#big{font:800 clamp(40px,12vw,64px)/1.02 "Barlow Condensed",sans-serif;text-shadow:0 2px 14px rgba(0,0,0,.35)}
+#small{font-weight:600;font-size:18px;margin-top:6px}
+#last{font-size:15px;color:var(--mute);margin-top:10px;min-height:1.5em}
+#net{position:absolute;left:0;right:0;top:10%;height:6px;background:repeating-linear-gradient(90deg,#fff 0 4px,rgba(255,255,255,.3) 4px 8px)}
+#fb{display:none}#fb.on{display:grid}
+#fb button{min-height:72px;font-size:20px}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.row>*{flex:1}
+.cal{display:flex;gap:8px;justify-content:center;margin:6px 0}
+.cal span{width:18px;height:18px;border-radius:50%;background:rgba(255,255,255,.18)}
+.cal span.done{background:var(--ok)}
+#code{font:800 44px/1 "Barlow Condensed",sans-serif;letter-spacing:.08em;text-align:center;color:var(--acc)}
+#codeIn{text-transform:uppercase;text-align:center;font-size:24px;letter-spacing:.1em}
+details{color:var(--mute)}summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
+@media(max-width:420px){.pts{font-size:40px}.board{padding:8px 10px;gap:6px}}
+@media(prefers-reduced-motion:reduce){#stage,#bar i{transition:none}}
+</style>
+</head>
+<body>
+<main>
+
+<!-- 1: Start -->
+<section id="v-start" class="on">
+  <h1>Das Handy ist deine Kelle</h1>
+  <svg class="paddle" viewBox="0 0 120 170" aria-hidden="true"><rect x="49" y="105" width="22" height="60" rx="8" fill="#c79a5b"/><ellipse cx="60" cy="62" rx="54" ry="56" fill="#2a1a10"/><ellipse cx="60" cy="62" rx="50" ry="52" fill="#d3242c"/><rect x="36" y="30" width="48" height="84" rx="8" fill="#0a1430" stroke="#eef2fb" stroke-width="3"/><circle cx="60" cy="72" r="6" fill="#fff"/></svg>
+  <p>Halte das Handy fest wie einen Schläger und spiel nach Gehör: Das Klacken auf deiner Seite kommt von links, aus der Mitte oder von rechts. Kurz danach schlägst du zu, mit Vorhand oder Rückhand.</p>
+  <div class="card stack">
+    <b>Bevor es losgeht</b>
+    <span class="mute">Handy gut festhalten, am besten mit Handschlaufe. Leichte Schwünge reichen völlig. Kopfhörer machen links und rechts deutlicher.</span>
+  </div>
+  <label>Schlaghand<select id="hand"><option value="1">Rechtshänder</option><option value="-1">Linkshänder</option></select></label>
+  <button class="main" id="perm">Sensoren erlauben und weiter</button>
+  <p class="mute" id="permInfo"></p>
+</section>
+
+<!-- 2: Probeschläge -->
+<section id="v-cal">
+  <h2 id="calH">Probeschläge</h2>
+  <p id="calP">Mach drei lockere Vorhand-Schläge.</p>
+  <div class="cal" id="calDots"></div>
+  <div id="bar"><i id="bari"></i></div>
+  <p class="mute" id="calInfo">Der Balken zeigt, wie kräftig der Schlag war. Über der roten Marke geht der Ball im Spiel ins Aus.</p>
+  <label>Auslösen ab<select id="thr"><option value="6">Sehr leichtem Schwung</option><option value="9" selected>Leichtem Schwung</option><option value="13">Kräftigem Schwung</option></select></label>
+  <div class="row"><button id="calRedo">Nochmal</button><button id="calSkip">Überspringen</button></div>
+</section>
+
+<!-- 3: Menü -->
+<section id="v-menu">
+  <h2>Wie willst du spielen?</h2>
+  <div class="card stack">
+    <b>Gegen den Computer</b>
+    <label>Stärke<select id="diff"><option value="0">Training – kommt immer zurück</option><option value="1">Leicht</option><option value="2" selected>Mittel</option><option value="3">Profi</option></select></label>
+    <button class="main" id="goSolo">Spiel starten</button>
+  </div>
+  <div class="card stack">
+    <b>Zu zweit, jeder mit seinem Handy</b>
+    <label>Dein Name<input id="nick" maxlength="16" placeholder="z. B. Kim"></label>
+    <div class="two"><button id="host">Tisch eröffnen</button><button id="joinShow">Beitreten</button></div>
+    <div id="hostBox" style="display:none" class="stack"><span class="mute">Gib deinem Gegner diesen Code:</span><div id="code">····</div><span class="mute" id="hostInfo">Warte auf Gegner …</span></div>
+    <div id="joinBox" style="display:none" class="stack"><input id="codeIn" maxlength="4" placeholder="CODE" autocomplete="off"><button id="join">Verbinden</button><span class="mute" id="joinInfo"></span></div>
+  </div>
+  <details><summary>Einstellungen</summary><div class="stack">
+    <label>Zeitfenster zum Schlagen<select id="win"><option value=".7">Großzügig (0,7 s)</option><option value=".5" selected>Normal (0,5 s)</option><option value=".35">Knapp (0,35 s)</option></select></label>
+    <label>Bildschirm<select id="vis"><option value="1" selected>Ballseite leuchtet auf</option><option value="0">Nur Ton (Bildschirm bleibt neutral)</option></select></label>
+    <label>Spielstand ansagen<select id="voice"><option value="1" selected>Ja</option><option value="0">Nein</option></select></label>
+    <button id="recal">Probeschläge neu machen</button>
+  </div></details>
+</section>
+
+<!-- 4: Spiel -->
+<section id="v-game">
+  <div class="board" aria-live="polite">
+    <div class="side"><span class="pts" id="s0">0</span><span class="nm"><span class="dot" id="d0"></span><span id="n0">Du</span></span></div>
+    <span class="sets" id="sets">0 : 0</span>
+    <div class="side r"><span class="nm"><span id="n1">Computer</span><span class="dot" id="d1"></span></span><span class="pts" id="s1">0</span></div>
+  </div>
+  <div id="stage"><div id="net"></div><div><div id="big">Bereit</div><div id="small"></div><div id="last"></div></div></div>
+  <div id="fb" class="two"><button id="bBH">Rückhand</button><button id="bFH">Vorhand</button></div>
+  <div class="row"><button id="again">Neues Match</button><button id="quit">Beenden</button></div>
+</section>
+
+</main>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" defer></script>
+<script>
+{
+const $=i=>document.getElementById(i);
+const now=()=>performance.now()/1000;
+const LN=['links','in der Mitte','rechts'];
+const store={get(k,d){try{const v=localStorage.getItem('ttk-'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('ttk-'+k,JSON.stringify(v))}catch(e){}}};
+function view(v){document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));}
+
+// ================= Ton, Ansage, Vibration =================
+let ac=null,nb=null;
+function audio(){
+  if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)();const n=ac.sampleRate*.2;nb=ac.createBuffer(1,n,ac.sampleRate);const d=nb.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;}catch(e){ac=null}}
+  if(ac&&ac.state==='suspended')ac.resume();
+}
+function dest(pan){if(ac.createStereoPanner){const p=ac.createStereoPanner();p.pan.value=pan;p.connect(ac.destination);return p}return ac.destination}
+function click(pan,vol,f,bp,dur){
+  if(!ac)return;const t=ac.currentTime,o=dest(pan);
+  const s=ac.createBufferSource();s.buffer=nb;const fl=ac.createBiquadFilter();fl.type='bandpass';fl.frequency.value=bp;fl.Q.value=4;
+  const g=ac.createGain();g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);s.connect(fl).connect(g).connect(o);s.start(t);s.stop(t+dur);
+  const os=ac.createOscillator(),g2=ac.createGain();os.frequency.value=f;g2.gain.setValueAtTime(vol*.7,t);g2.gain.exponentialRampToValueAtTime(.001,t+dur*1.2);os.connect(g2).connect(o);os.start(t);os.stop(t+dur*1.2);
+}
+const sHit=(pan,v)=>click(pan,v,850,1700,.07);
+const sBounce=(pan,v)=>click(pan,v,1450,3600,.05);
+function tone(f,d,v=.2,type='sine',delay=0){if(!ac)return;const t=ac.currentTime+delay,o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d);}
+const vib=ms=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
+function speak(txt){
+  if($('voice').value!=='1'||!window.speechSynthesis)return;
+  try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(txt);u.lang='de-DE';u.rate=1.1;speechSynthesis.speak(u);}catch(e){}
+}
+let wake=null;
+async function keepAwake(){try{if('wakeLock' in navigator&&!wake){wake=await navigator.wakeLock.request('screen');wake.addEventListener('release',()=>wake=null);}}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&gameOn)keepAwake();});
+
+// ================= Sensoren und Schlagerkennung =================
+let sensorOK=false,buf=[],swing=null,cool=0,gLP=null,onStroke=null,onLevel=null;
+const hand=()=>+$('hand').value;
+function onMotion(e){
+  let ax,ay,az;const a=e.acceleration;
+  if(a&&a.x!=null){ax=a.x;ay=a.y;az=a.z}
+  else{const g=e.accelerationIncludingGravity;if(!g||g.x==null)return;if(!gLP)gLP={x:g.x,y:g.y,z:g.z};gLP.x+=(g.x-gLP.x)*.08;gLP.y+=(g.y-gLP.y)*.08;gLP.z+=(g.z-gLP.z)*.08;ax=g.x-gLP.x;ay=g.y-gLP.y;az=g.z-gLP.z}
+  sensorOK=true;
+  const r=e.rotationRate||{},t=now(),m=Math.hypot(ax,ay,az);
+  buf.push({t,ax,ay,az,ra:r.alpha||0,rb:r.beta||0,rg:r.gamma||0,m});
+  while(buf.length&&buf[0].t<t-.6)buf.shift();
+  const thr=+$('thr').value;
+  if(!swing&&t>cool&&m>thr)swing={t0:t};
+  if(swing&&t-swing.t0>.16){finish(swing.t0);swing=null;cool=t+.45;}
+}
+function finish(t0){
+  const w=buf.filter(s=>s.t>=t0-.12&&s.t<=t0+.16);if(!w.length)return;
+  let pk=w[0];const f=[0,0,0,0,0,0];
+  for(const s of w){if(s.m>pk.m)pk=s;f[0]+=s.ax;f[1]+=s.ay;f[2]+=s.az;f[3]+=s.ra/20;f[4]+=s.rb/20;f[5]+=s.rg/20;}
+  const stroke={f:norm(f),peak:pk.m,t:pk.t};
+  onStroke&&onStroke(stroke);
+}
+function norm(v){const l=Math.hypot(...v)||1;return v.map(x=>x/l)}
+const dot=(a,b)=>a.reduce((s,x,i)=>s+x*b[i],0);
+function avg(list){const r=[0,0,0,0,0,0];list.forEach(v=>v.forEach((x,i)=>r[i]+=x));return norm(r)}
+let cal=store.get('cal',null);
+function classify(st){
+  if(cal&&cal.fh&&cal.bh)return dot(st.f,cal.fh)>=dot(st.f,cal.bh)?'fh':'bh';
+  // ohne Probeschläge: Drehung um die Längsachse entscheidet
+  return (st.f[5]*hand()<0)?'fh':'bh';
+}
+function power(st){const ref=cal&&cal.peak?cal.peak/.7:28;return st.peak/ref}
+async function askSensors(){
+  const need=[window.DeviceMotionEvent,window.DeviceOrientationEvent].filter(x=>x&&typeof x.requestPermission==='function');
+  // Manche Browser kennen requestPermission, antworten aber trotzdem mit Daten – entscheidend ist, ob Messwerte ankommen.
+  for(const E of need){try{await E.requestPermission()}catch(e){}}
+  if(!window.DeviceMotionEvent)return false;
+  addEventListener('devicemotion',onMotion);
+  return true;
+}
+
+// ================= Start =================
+$('hand').value=String(store.get('hand','1'));
+for(const k of['win','vis','voice','thr','diff','nick']){const v=store.get(k,null);if(v!=null)$(k).value=v;$(k).addEventListener('change',()=>store.set(k,$(k).value));}
+$('hand').addEventListener('change',()=>{store.set('hand',$('hand').value);});
+$('perm').onclick=async()=>{
+  audio();
+  const ok=await askSensors();
+  if(!ok){$('permInfo').textContent='Keine Bewegungssensoren freigegeben. Du kannst trotzdem mit den Knöpfen Vorhand und Rückhand spielen.';fallback(true);setTimeout(()=>view('menu'),1600);return}
+  $('permInfo').textContent='Sensoren werden geprüft …';
+  setTimeout(()=>{
+    if(!sensorOK){$('permInfo').textContent='Keine Bewegungsdaten – entweder nicht erlaubt oder das Gerät hat keine Sensoren (z. B. am Computer). Gespielt wird dann mit den Knöpfen oder den Pfeiltasten.';fallback(true);setTimeout(()=>view('menu'),1800);return}
+    fallback(false);if(cal)view('menu');else startCal();
+  },900);
+};
+let useButtons=false;
+function fallback(on){useButtons=on;$('fb').classList.toggle('on',on);}
+
+// ================= Probeschläge =================
+let calData=null;
+function dots(n,done){const d=$('calDots');d.textContent='';for(let i=0;i<n;i++){const s=document.createElement('span');if(i<done)s.className='done';d.append(s)}}
+function startCal(){
+  view('cal');calData={fh:[],bh:[],peaks:[]};calStep();
+  onStroke=st=>{
+    $('bari').style.width=Math.min(100,st.peak/40*100)+'%';
+    const k=calData.fh.length<3?'fh':'bh';calData[k].push(st.f);calData.peaks.push(st.peak);tone(k==='fh'?880:660,.08,.15);vib(30);
+    calStep();
+  };
+}
+function calStep(){
+  const n=calData.fh.length,m=calData.bh.length;
+  if(n<3){$('calH').textContent='Probeschläge: Vorhand';$('calP').textContent='Mach drei lockere Vorhand-Schläge, so wie im Spiel.';dots(3,n);return}
+  if(m<3){$('calH').textContent='Probeschläge: Rückhand';$('calP').textContent='Jetzt drei lockere Rückhand-Schläge.';dots(3,m);return}
+  const fh=avg(calData.fh),bh=avg(calData.bh),sim=dot(fh,bh);
+  const pk=calData.peaks.sort((a,b)=>a-b)[Math.floor(calData.peaks.length/2)];
+  cal={fh,bh,peak:pk};store.set('cal',cal);onStroke=null;
+  $('calH').textContent='Fertig!';dots(3,3);
+  $('calP').textContent=sim>.6?'Vorhand und Rückhand sehen sich noch recht ähnlich. Probier es aus – oder mach die Probeschläge mit deutlicherer Drehung nochmal.':'Vorhand und Rückhand sind gut zu unterscheiden.';
+  speak('Fertig');setTimeout(()=>view('menu'),1800);
+}
+$('calRedo').onclick=startCal;
+$('calSkip').onclick=()=>{onStroke=null;view('menu')};
+$('recal').onclick=()=>{if(useButtons)return;startCal()};
+
+// ================= Spielstand =================
+let mode='solo',gameOn=false,phase='idle',inc=null,timers=[],rally=0,myIdx=0;
+let st={s:[0,0],sets:[0,0]};
+const me=()=>myIdx,opp=()=>1-myIdx;
+const q=(at,fn)=>timers.push({at,fn});const clearQ=()=>timers=[];
+function firstServer(){return (st.sets[0]+st.sets[1])%2}
+function serverIdx(){const a=st.s[0],b=st.s[1],n=a+b,f=firstServer();if(a>=10&&b>=10)return n%2?1-f:f;return Math.floor(n/2)%2?1-f:f}
+const over=()=>st.sets[0]===2||st.sets[1]===2;
+let names=['Du','Computer'];
+function ui(){
+  $('s0').textContent=st.s[0];$('s1').textContent=st.s[1];$('sets').textContent=st.sets[0]+' : '+st.sets[1];
+  $('n0').textContent=names[0];$('n1').textContent=names[1];
+  const sv=serverIdx();$('d0').classList.toggle('on',sv===0);$('d1').classList.toggle('on',sv===1);
+}
+function show(big,small,cls){$('big').textContent=big||'';$('small').textContent=small||'';const s=$('stage');s.className=cls||'';}
+function flash(cls,ms){if($('vis').value==='0'&&cls.startsWith('hot'))return;$('stage').className=cls;clearTimeout(flash.t);flash.t=setTimeout(()=>$('stage').className='',ms);}
+const myScore=()=>st.s[me()]+' zu '+st.s[opp()];
+
+// ================= Ablauf =================
+function nextRally(delay){
+  clearQ();inc=null;phase='pause';ui();
+  q(now()+(delay??1.8),()=>{
+    if(over())return;
+    if(mode==='duo'&&!conn){phase='idle';show('Verbindung weg','Zurück zum Menü und neu verbinden.');return}
+    rally=0;
+    if(serverIdx()===me()){phase='serve';show('Dein Aufschlag','Schlag einfach zu');speak('Dein Aufschlag');}
+    else{phase='wait';show('Aufschlag drüben','Hör hin …');if(mode==='solo')q(now()+1.6,()=>aiShot(true));}
+  });
+}
+function pointSound(mine){if(mine){tone(660,.18);tone(880,.25,.2,'sine',.12);vib([40,60,40])}else{tone(200,.35,.22,'triangle');vib(200)}}
+function scorePoint(w,reason){
+  st.s[w]++;const a=st.s[0],b=st.s[1],mine=w===me();
+  pointSound(mine);
+  let text=reason,sub=(mine?'Punkt für dich':'Punkt für '+names[w])+' · '+st.s[me()]+' : '+st.s[opp()],sayit=myScore();
+  if((a>=11||b>=11)&&Math.abs(a-b)>=2){
+    st.sets[w]++;
+    if(over()){phase='over';text=mine?'Match gewonnen!':'Match verloren';sub='Sätze '+st.sets[me()]+' : '+st.sets[opp()];sayit=text;}
+    else{text=mine?'Satz gewonnen!':'Satz verloren';sub='Sätze '+st.sets[me()]+' : '+st.sets[opp()];sayit=text+'. Sätze '+st.sets[me()]+' zu '+st.sets[opp()];st.s=[0,0];}
+  }
+  show(text,sub,mine?'good':'badf');setTimeout(()=>{if(phase==='pause'||phase==='over')$('stage').className=''},700);
+  speak(sayit);ui();
+}
+function pointFor(w,reason){
+  if(phase==='pause'||phase==='over')return;
+  clearQ();inc=null;scorePoint(w,reason);
+  if(mode==='duo')send({t:'point',w,reason});
+  if(phase!=='over')nextRally(2.2);
+}
+// Ball kommt: lane -1/0/1 aus meiner Sicht, flight = Sekunden bis zum Aufprall bei mir
+function incoming(lane,flight,outBall){
+  clearQ();phase='incoming';rally++;
+  const t=now(),W=+$('win').value,bounce=t+flight,ideal=bounce+.3;
+  sHit(lane*.25,.13);show('','');
+  if(outBall){inc=null;q(bounce,()=>{sBounce(lane,.04);pointFor(me(),'Gegner schlägt ins Aus')});return}
+  inc={lane,bounce,ws:ideal-W/2,we:ideal+W/2,done:false};
+  q(bounce,()=>{sBounce(lane*.85,.55);vib(30);flash(['hotL','hotM','hotR'][lane+1],Math.round((ideal+W/2-bounce)*1000));});
+  q(inc.we+.05,()=>{if(inc&&!inc.done){inc.done=true;pointFor(opp(),'Zu spät – Ball war '+LN[lane+1])}});
+}
+function needKind(lane){const fhSide=hand();if(lane===0)return null;return lane===fhSide?'fh':'bh'}
+function stroke(s){
+  const kind=useButtons?s.kind:classify(s),p=useButtons?s.p:power(s),t=s.t;
+  $('last').textContent=(kind==='fh'?'Vorhand':'Rückhand')+' · Kraft '+Math.round(Math.min(p,1.5)*100)+' %';
+  if(phase==='serve'){hitBack(kind,p,Math.random(),true);return}
+  if(phase!=='incoming'||!inc||inc.done)return;
+  if(t<inc.ws){if(t>inc.bounce-.6){inc.done=true;pointFor(opp(),'Zu früh')}return}
+  if(t>inc.we)return;
+  inc.done=true;
+  const need=needKind(inc.lane);
+  if(need&&need!==kind){pointFor(opp(),'Ball war '+LN[inc.lane+1]+' – '+(need==='fh'?'Vorhand':'Rückhand')+' nötig');return}
+  hitBack(kind,p,(t-inc.ws)/(inc.we-inc.ws),false);
+}
+// frac: 0 = früh im Fenster (diagonal), 1 = spät (longline)
+function hitBack(kind,p,frac,serve){
+  const side=(kind==='fh'?1:-1)*hand();
+  const lane=frac<.34?-side:frac>.66?side:0;
+  const flight=Math.max(.65,1.3-.6*Math.min(p,1)),isOut=p>1.35;
+  sHit(0,.5);vib(25);phase='outgoing';inc=null;clearQ();
+  if(isOut){show('Zu hart!','Ball geht ins Aus','badf');q(now()+flight*.9,()=>pointFor(opp(),'Aus'));return}
+  show(serve?'Aufschlag':'Zurück!',['nach links','in die Mitte','nach rechts'][lane+1],'good');
+  setTimeout(()=>{if(phase==='outgoing')$('stage').className=''},300);
+  q(now()+flight,()=>sBounce(lane*.6,.12));
+  if(mode==='solo')aiRespond(lane,flight);else send({t:'shot',lane,flight});
+}
+
+// ================= Computer =================
+const AI=[{hit:1,fl:[1.3,1.45],out:0},{hit:.74,fl:[1.15,1.3],out:.08},{hit:.85,fl:[.95,1.15],out:.05},{hit:.93,fl:[.75,.95],out:.03}];
+function aiRespond(lane,flight){
+  const a=AI[+$('diff').value];
+  const pr=a.hit-(a.hit<1?(1.3-flight)*.35+(lane?.04:0)+Math.min(.1,rally*.006):0);
+  const b=now()+flight;
+  if(Math.random()>pr){q(b+.6,()=>pointFor(me(),'Computer verpasst'));return}
+  q(b+.3,()=>aiShot(false));
+}
+function aiShot(serve){
+  const a=AI[+$('diff').value],lane=[-1,0,1][Math.floor(Math.random()*3)];
+  incoming(lane,a.fl[0]+Math.random()*(a.fl[1]-a.fl[0])+(serve?.15:0),Math.random()<a.out);
+}
+
+// ================= Zu zweit (PeerJS) =================
+let peer=null,conn=null;
+const CH='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+function nick(){return ($('nick').value.trim()||'Gegner').slice(0,16)}
+function send(ev){if(conn&&conn.open)try{conn.send({...ev,st})}catch(e){}}
+function adopt(x){if(x&&Array.isArray(x.s)&&Array.isArray(x.sets))st={s:x.s.slice(0,2).map(v=>+v||0),sets:x.sets.slice(0,2).map(v=>+v||0)}}
+function onMsg(m){
+  if(!m||typeof m!=='object')return;
+  if(m.t==='hello'){names[opp()]=String(m.name||'Gegner').slice(0,16);ui();if(myIdx===0&&!gameOn)startGame('duo');return}
+  if(m.t==='start'){names=[String(m.names?.[0]||'Gegner').slice(0,16),nick()+' (du)'];startGame('duo');return}
+  if(!gameOn)return;
+  if(m.t==='shot'){adopt(m.st);ui();const lane=-Math.max(-1,Math.min(1,Math.round(+m.lane||0)));incoming(lane,Math.max(.6,Math.min(1.6,+m.flight||1)),false);}
+  else if(m.t==='point'){clearQ();inc=null;adopt(m.st);const w=m.w===0?0:1,mine=w===me();pointSound(mine);
+    const fin=over();show(fin?(mine?'Match gewonnen!':'Match verloren'):String(m.reason||'Punkt').slice(0,50),(mine?'Punkt für dich':'Punkt für '+names[w])+' · '+st.s[me()]+' : '+st.s[opp()]);
+    speak(fin?(mine?'Match gewonnen':'Match verloren'):myScore());ui();if(fin)phase='over';else nextRally(2.2);}
+  else if(m.t==='reset'){adopt(m.st);nextRally(1.2);show('Neues Match','');}
+}
+function wire(c){
+  conn=c;
+  c.on('data',onMsg);
+  c.on('open',()=>{c.send({t:'hello',name:nick()});});
+  c.on('close',()=>{conn=null;if(gameOn){clearQ();inc=null;phase='idle';show('Verbindung getrennt','Zurück zum Menü und neu verbinden.');speak('Verbindung getrennt')}});
+  c.on('error',()=>{});
+}
+function needPeer(){if(!window.Peer){alert0('Mehrspieler lädt noch – bitte gleich nochmal tippen.');return false}return true}
+function alert0(t){$('hostInfo').textContent=t;$('joinInfo').textContent=t;}
+$('host').onclick=()=>{
+  audio();if(!needPeer())return;
+  $('hostBox').style.display='';$('joinBox').style.display='none';
+  if(peer){try{peer.destroy()}catch(e){}}
+  const code=Array.from({length:4},()=>CH[Math.floor(Math.random()*CH.length)]).join('');
+  $('code').textContent=code;$('hostInfo').textContent='Warte auf Gegner …';
+  myIdx=0;peer=new Peer('tt-kelle-'+code);
+  peer.on('connection',c=>{if(conn){c.close();return}wire(c);$('hostInfo').textContent='Verbunden!';});
+  peer.on('error',e=>{$('hostInfo').textContent=e.type==='unavailable-id'?'Code schon vergeben – nochmal „Tisch eröffnen“ tippen.':'Verbindungsfehler: '+e.type;});
+};
+$('joinShow').onclick=()=>{$('joinBox').style.display='';$('hostBox').style.display='none';$('codeIn').focus();};
+$('join').onclick=()=>{
+  audio();if(!needPeer())return;
+  const code=$('codeIn').value.trim().toUpperCase();if(code.length!==4){$('joinInfo').textContent='Der Code hat 4 Zeichen.';return}
+  if(peer){try{peer.destroy()}catch(e){}}
+  myIdx=1;$('joinInfo').textContent='Verbinde …';peer=new Peer();
+  peer.on('open',()=>{const c=peer.connect('tt-kelle-'+code,{reliable:true});wire(c);c.on('open',()=>$('joinInfo').textContent='Verbunden – gleich geht’s los.');});
+  peer.on('error',e=>{$('joinInfo').textContent=e.type==='peer-unavailable'?'Kein Tisch mit diesem Code gefunden.':'Verbindungsfehler: '+e.type;});
+};
+
+// ================= Spiel starten / beenden =================
+function startGame(m){
+  mode=m;gameOn=true;st={s:[0,0],sets:[0,0]};
+  if(m==='solo'){myIdx=0;names=['Du','Computer'];}
+  else if(myIdx===0){names=[nick()+' (du)',names[1]==='Computer'?'Gegner':names[1]];send({t:'start',names:[nick(),'']});}
+  view('game');ui();keepAwake();audio();
+  onStroke=stroke;
+  show('Los geht’s',m==='solo'?'Gegen den Computer':'Zu zweit');nextRally(1.5);
+}
+$('goSolo').onclick=()=>startGame('solo');
+$('again').onclick=()=>{st={s:[0,0],sets:[0,0]};if(mode==='duo')send({t:'reset'});nextRally(1.2);show('Neues Match','');};
+$('quit').onclick=()=>{gameOn=false;clearQ();inc=null;phase='idle';onStroke=null;if(conn)try{conn.close()}catch(e){};conn=null;if(peer)try{peer.destroy()}catch(e){};peer=null;
+  $('hostBox').style.display='none';$('joinBox').style.display='none';try{wake&&wake.release()}catch(e){};view('menu');};
+
+// Ersatz ohne Sensoren: Knöpfe und Pfeiltasten
+function btn(kind,p){if(!gameOn)return;audio();stroke({kind,p,t:now()})}
+$('bFH').addEventListener('pointerdown',()=>btn('fh',.6));
+$('bBH').addEventListener('pointerdown',()=>btn('bh',.6));
+addEventListener('keydown',e=>{
+  if(!gameOn||e.repeat)return;
+  const fhKey=hand()===1?'ArrowRight':'ArrowLeft',bhKey=hand()===1?'ArrowLeft':'ArrowRight';
+  if(e.key===fhKey){e.preventDefault();btn('fh',e.shiftKey?1:.6)}
+  else if(e.key===bhKey){e.preventDefault();btn('bh',e.shiftKey?1:.6)}
+});
+
+function loop(){const t=now(),due=timers.filter(x=>x.at<=t);timers=timers.filter(x=>x.at>t);due.forEach(x=>x.fn());requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
