@@ -29,3 +29,5 @@ Die Tischtennis-Version gibt es weiterhin unter `tischtennis.html`.
 
 Partyspiel für 3 bis 8 Leute an einem Handy: Alle fotografieren ihre Hand, die KI schreibt Deutungen, die Gruppe rät, wer gemeint ist.
 Die KI-Deutungen laufen nur als Claude-Artefakt. Auf GitHub Pages geht der Probelauf mit fertigen Texten.
+
+`orakel-plakat/` ist dasselbe Spiel als Jahrmarktplakat gestaltet.
