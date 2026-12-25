@@ -54,7 +54,7 @@ label .btn{width:100%}
 .phan{width:min(60%,230px);margin:auto;display:block}
 .up{animation:up .55s cubic-bezier(.2,1.4,.4,1) backwards}@keyframes up{from{transform:translateY(200px)}}
 .wig{animation:wig .7s ease-in-out infinite alternate}@keyframes wig{from{transform:translateY(7px)}to{transform:translateY(-7px)}}
-.lid{animation:bl 5s infinite;transform-box:fill-box;transform-origin:center}@keyframes bl{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.08)}}
+.lid{animation:bl 5s 1.5s infinite;transform-box:fill-box;transform-origin:center}@keyframes bl{0%,7%,100%{transform:scaleY(1)}3%,4%{transform:scaleY(.08)}}
 @media(prefers-reduced-motion:reduce){.up,.wig,.lid{animation:none}}
 @media(min-width:860px){.scene{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:1fr auto;column-gap:0}.say{grid-area:1/1;align-content:end;padding-bottom:36px}.hands{grid-area:1/2;align-self:end;width:min(94%,calc((100dvh - 200px)*.95),600px)}.panel{grid-area:2/1/3/3}.panel>*{max-width:none}.panel .list{columns:2;column-gap:4vw}.list li{break-inside:avoid}.panel.st{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 4vw}.panel.st>*{margin:0;align-self:center}}
 </style>
@@ -62,6 +62,7 @@ label .btn{width:100%}
 <body>
 <div id="top"><span id="mark">Das Orakel</span><button id="quit" hidden>Beenden</button></div>
 <main id="app" aria-live="polite"></main>
+<label id="tick" aria-hidden="true" style="display:none"><input type="checkbox" switch tabindex="-1"></label>
 <script>
 {
 const $=s=>document.querySelector(s),app=$('#app');let neu='';
@@ -167,12 +168,26 @@ end(){const r=[...S.players].sort((a,b)=>b.pts-a.pts),w=r.filter(p=>p.pts===r[0]
 return`<div class="scene"><div class="say"><h2 tabindex="-1">${w.length>1?'Gleichstand!':esc(w[0].name)+' sieht alles'}</h2></div>${hands(true,(p,i,m)=>({on:w.includes(p),cls:'up',tip:p.pts,top:200-Math.round(p.pts/m*176)}))}
 <div class="panel"><ol class="list">${r.map(p=>`<li><b>${1+r.filter(q=>q.pts>p.pts).length}. ${esc(p.name)}</b><em>${p.pts}</em></li>`).join('')}</ol><div class="row"><button class="y" data-a="rev">Nächste Runde</button><button data-a="home">Neues Spiel</button></div>${von}</div></div>`}
 };
+/* ---------- Vibration ---------- */
+// Android: navigator.vibrate. iPhone kennt das nicht; dort tickt je nach iOS-Version nur ein umgeschalteter Schalter.
+function buzz(...m){
+  if(document.hidden)return;
+  if(navigator.vibrate){try{navigator.vibrate(m)}catch(e){}return}
+  let t=0;m.forEach((d,i)=>{if(i%2===0)setTimeout(()=>$('#tick').click(),t);t+=d});
+}
+const klack=()=>buzz(25,75,35);
+const blink=e=>{if(e.animationName==='bl'&&e.target===app.querySelector('.lid'))setTimeout(klack,110)};
+app.addEventListener('animationstart',blink);app.addEventListener('animationiteration',blink);
+let fertig=false;
+
 let seen='';
 const keep=()=>window.claude?.hot?.snapshot?.(()=>S);
 function draw(){
   const f=document.activeElement?.id;app.innerHTML=V[S.view]();document.body.dataset.v=S.view==='play'&&S.shown?'show':S.view;neu='';$('#quit').hidden=S.view==='start';$('#top').hidden=S.view==='start';keep();
   const k=[S.view,S.turn,S.round,S.shown].join();
   if(seen&&k!==seen){scrollTo(0,0);app.querySelector('h1,h2')?.focus({preventScroll:true})}else if(f==='name')$('#name')?.focus();
+  if(k!==seen&&S.view==='foto')klack();
+  const f2=S.view==='wait'&&!!S.phantom&&S.players.every(p=>p.st==='ok');if(f2&&!fertig)buzz(60,70,140);fertig=f2;
   seen=k;
 }
 const startPlay=()=>{S.order=shuffle([...S.players.map(p=>p.id),'x']);S.round=0;S.hint=S.shown=false;S.right=[];S.view='play'};
