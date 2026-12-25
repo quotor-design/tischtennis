@@ -43,6 +43,7 @@ label .btn{width:100%}
 .sm{font-size:14.5px}.note{background:#fff;color:var(--pl);border-radius:18px;padding:12px 18px;font-weight:600}
 .list li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:9px 0;border-bottom:2px solid color-mix(in srgb,currentColor 16%,transparent);font-weight:600}.list b{overflow-wrap:anywhere}.list button{min-height:44px}
 .list em{font:26px/1 var(--fd)}
+.von{text-align:center;font-size:16px;padding-top:6px}.von b{font:21px/1 var(--fd)}.panel.st .von{grid-column:1/-1}
 /* Orakelzettel */
 .play{flex:1;display:grid;align-content:center;gap:20px;width:min(100% - 32px,680px);margin:auto;padding:18px 0 calc(28px + env(safe-area-inset-bottom,0px))}
 .slip{background:#fff;color:var(--pl);padding:34px clamp(20px,5vw,44px);display:grid;gap:16px;rotate:-1deg;-webkit-mask:linear-gradient(#000 0 0) center/calc(100% - 20px) calc(100% - 20px) no-repeat,radial-gradient(circle at 10px 10px,#000 6.5px,#0000 7px) 0 0/20px 20px;mask:linear-gradient(#000 0 0) center/calc(100% - 20px) calc(100% - 20px) no-repeat,radial-gradient(circle at 10px 10px,#000 6.5px,#0000 7px) 0 0/20px 20px;mask-repeat:no-repeat,round;-webkit-mask-repeat:no-repeat,round}
@@ -138,6 +139,7 @@ function hands(open,f){
   <g fill="var(--fg)" stroke="var(--fg)"><path d="M14 236H165V420H14ZM235 236H386V420H235Z" stroke="none"/><path d="M148 352L180 282M252 352L220 282" stroke-width="34" stroke-linecap="round"/></g>
   ${eye(88,298,open)}${eye(312,298,open)}</svg>`}
 const phantom=`<svg class="phan" viewBox="0 0 200 190" role="img" aria-label="Das Phantom"><path d="M20 185V95a80 80 0 0 1 160 0v90l-27-22-27 22-26-22-26 22-27-22Z" fill="#35082a"/><path d="M52 92q18-30 40 0-20 26-40 0ZM108 92q22-30 40 0-20 26-40 0Z" fill="#fff"/><circle cx="74" cy="92" r="8" fill="#35082a"/><circle cx="130" cy="92" r="8" fill="#35082a"/></svg>`;
+const von='<p class="von">Ein Spiel von <b>Quotor</b></p>';
 const note=()=>S.note?`<p class="note" role="alert">${esc(S.note)}</p>`:'';
 
 const V={
@@ -145,7 +147,7 @@ start(){const n=S.players.length,f=p=>({on:1,tip:'×',del:1,cls:p.id===neu?'up':
 <div class="panel st"><form id="add"><input type="text" id="name" maxlength="20" autocomplete="off" aria-label="Name" placeholder="${n?'Wer noch?':'Wer spielt mit?'}" ${n>=MAX?'disabled':''}><button ${n>=MAX?'disabled':''}>Dazu</button></form>${note()}
 <div class="seg" role="group" aria-label="Ton des Orakels"><button data-a="ton" data-v="nett" aria-pressed="${S.ton==='nett'}">Charmant</button><button data-a="ton" data-v="frech" aria-pressed="${S.ton==='frech'}">Frech</button></div>
 <button class="y" data-a="go" ${n<MIN?'disabled':''}>${n<MIN?`${MIN-n===1?'Einer fehlt noch':`Noch ${MIN-n} Leute`}`:'Hände zeigen'}</button><button data-a="demo" ${n<MIN?'disabled':''}>Probelauf ohne Fotos</button>
-<p class="sm">3 bis 8 Leute, ein Handy, nur zum Spaß. Die Fotos gehen zum Deuten an Claude. Das Spiel selbst speichert sie nicht.</p></div></div>`},
+<p class="sm">3 bis 8 Leute, ein Handy, nur zum Spaß. Die Fotos gehen zum Deuten an Claude. Das Spiel selbst speichert sie nicht.</p>${von}</div></div>`},
 foto(){const p=S.players[S.turn];return`<div class="scene"><div class="say"><h2 tabindex="-1">${esc(p.name)}, zeig deine Hand</h2>${p.foto?'<p>Ist die ganze Handfläche scharf? Dann gib das Handy weiter.</p>':'<p>Handfläche nach oben, gutes Licht. Alle anderen: Augen zu!</p>'}</div>
 ${p.foto?`<img class="photo" src="${p.foto}" alt="Dein Handfoto" style="margin-bottom:34px">`:hands(false,q=>({on:!!q.foto||q===p,cls:q===p?'wig':''}))}
 <div class="panel">${note()}<div class="row"><label><input type="file" id="file" accept="image/*" capture="environment"><span class="btn ${p.foto?'':'y'}">${p.foto?'Neues Foto':'Hand fotografieren'}</span></label>${p.foto?`<button class="y" data-a="next">${S.players.some(q=>!q.foto)?'Weitergeben':'Orakel befragen'}</button>`:''}</div></div></div>`},
@@ -163,7 +165,7 @@ ${last?`<p>Hier blieb nur eine Möglichkeit, deshalb gibt es keine Punkte. Das S
 <button class="d" data-a="cont">${last?'Wer hat gewonnen?':'Nächste Deutung'}</button></div>`},
 end(){const r=[...S.players].sort((a,b)=>b.pts-a.pts),w=r.filter(p=>p.pts===r[0].pts);
 return`<div class="scene"><div class="say"><h2 tabindex="-1">${w.length>1?'Gleichstand!':esc(w[0].name)+' sieht alles'}</h2></div>${hands(true,(p,i,m)=>({on:w.includes(p),cls:'up',tip:p.pts,top:200-Math.round(p.pts/m*176)}))}
-<div class="panel"><ol class="list">${r.map(p=>`<li><b>${1+r.filter(q=>q.pts>p.pts).length}. ${esc(p.name)}</b><em>${p.pts}</em></li>`).join('')}</ol><div class="row"><button class="y" data-a="rev">Nächste Runde</button><button data-a="home">Neues Spiel</button></div></div></div>`}
+<div class="panel"><ol class="list">${r.map(p=>`<li><b>${1+r.filter(q=>q.pts>p.pts).length}. ${esc(p.name)}</b><em>${p.pts}</em></li>`).join('')}</ol><div class="row"><button class="y" data-a="rev">Nächste Runde</button><button data-a="home">Neues Spiel</button></div>${von}</div></div>`}
 };
 let seen='';
 const keep=()=>window.claude?.hot?.snapshot?.(()=>S);
