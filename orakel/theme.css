@@ -1,0 +1,25 @@
+/* Quotor Mission Control – gemeinsames Theme (wie Website-Check und Quotor Akademie) */
+@font-face{font-family:"Plus Jakarta Sans";src:url(fonts/jakarta.woff2) format("woff2");font-weight:200 800;font-display:swap}
+@font-face{font-family:Bombardier;src:url(fonts/bombardier.woff2) format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:"Share Tech Mono";src:url(fonts/ShareTechMono-Regular.woff2) format("woff2");font-display:swap}
+:root{--h:2;color-scheme:dark;
+--bg:#0e0f11;--bg2:#16181b;--ink:#eeeeec;--mut:#9a9ea6;--line:#272a2f;--lg:#6a6c70;
+--acc:hsl(var(--h) 100% 67%);--accfg:#140606;--soft:color-mix(in srgb,var(--acc) 11%,var(--bg2));
+--g:#4cc77f;--y:#f2b630;--r:#ff5d52;
+--fd:Bombardier,Teko,"Arial Narrow",Impact,sans-serif;--fm:"Share Tech Mono",ui-monospace,Menlo,Consolas,monospace;--fb:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",sans-serif}
+:root[data-theme=light]{color-scheme:light;--bg:#ecebe7;--bg2:#f8f7f4;--ink:#121315;--mut:#5d6066;--line:#cfcdc7;--lg:#8a8c90;--acc:hsl(var(--h) 80% 40%);--accfg:#fff;--g:#1f8a4c;--y:#a87500;--r:#c8352b}
+:root[data-theme=dark]{color-scheme:dark}
+html{background:var(--bg)}
+body{background-color:var(--bg);background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:64px 64px;background-attachment:fixed;font-family:var(--fb)}
+body::before{content:"";position:fixed;inset:0;background:radial-gradient(ellipse at 50% 0%,transparent 0%,var(--bg) 72%);pointer-events:none;z-index:-1}
+h1,h2,h3{font-family:var(--fd);font-weight:500;text-transform:uppercase;line-height:.9;letter-spacing:.01em;margin:0}
+h1{font-size:clamp(50px,8vw,112px)}
+h2{font-size:clamp(40px,5.4vw,74px)}
+h3{font-size:clamp(22px,2.2vw,28px);line-height:1}
+.eb{font:13px/1.4 var(--fm);letter-spacing:.14em;text-transform:uppercase;color:var(--acc);display:flex;gap:10px;align-items:center}
+.eb::before{content:"";width:22px;height:2px;background:currentColor;flex:none}
+.hud{position:relative}
+.hud::before,.hud::after{content:"";position:absolute;width:18px;height:18px;border:2px solid var(--acc);pointer-events:none;z-index:2}
+.hud::before{top:-1px;left:-1px;border-right:0;border-bottom:0}
+.hud::after{bottom:-1px;right:-1px;border-left:0;border-top:0}
+.qlogo svg{height:42px;width:auto;display:block}

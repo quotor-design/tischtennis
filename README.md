@@ -24,3 +24,8 @@ Die Tischtennis-Version gibt es weiterhin unter `tischtennis.html`.
 - **Gut festhalten,** am besten mit Handschlaufe. Lockere Schwünge reichen.
 - **Verbindung zu zweit:** Sie läuft direkt von Handy zu Handy (WebRTC, Vermittlung über den öffentlichen PeerJS-Server).
   Im selben WLAN klappt es am zuverlässigsten.
+
+## Das Orakel (`orakel/`)
+
+Partyspiel für 3 bis 8 Leute an einem Handy: Alle fotografieren ihre Hand, die KI schreibt Deutungen, die Gruppe rät, wer gemeint ist.
+Die KI-Deutungen laufen nur als Claude-Artefakt. Auf GitHub Pages geht der Probelauf mit fertigen Texten.
